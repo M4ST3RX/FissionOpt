@@ -23,11 +23,13 @@
         <h2>Reactor</h2>
         <div class="form-row">
           <span>Interior size</span>
-          <label>X <input id="sizeX" type="number" min="1" max="24" value="5"></label>
-          <label>Y <input id="sizeY" type="number" min="1" max="24" value="5"></label>
-          <label>Z <input id="sizeZ" type="number" min="1" max="24" value="5"></label>
+          <input id="sizeX" type="number" min="1" max="24" value="5" aria-label="Interior width">
+          <span>×</span>
+          <input id="sizeY" type="number" min="1" max="24" value="5" aria-label="Interior height">
+          <span>×</span>
+          <input id="sizeZ" type="number" min="1" max="24" value="5" aria-label="Interior depth">
         </div>
-        <div class="hint">Interior dimensions. A 5 × 5 × 5 interior means a 7 × 7 × 7 outer shell.</div>
+        <div class="hint">Order: width × height × depth. A 5 × 5 × 5 interior means a 7 × 7 × 7 outer shell.</div>
         <div class="form-row">
           <label class="wide">Fuel <select id="fuelBase" class="wide"></select></label>
           <label class="wide">Variant <select id="fuelVariant" class="wide"></select></label>
@@ -44,9 +46,9 @@
           <label><input type="radio" name="goal" value="irradiation"> Maximize effective irradiation</label>
         </div>
         <div class="form-row">
-          <label><input id="symX" type="checkbox" checked> Mirror X</label>
-          <label><input id="symY" type="checkbox" checked> Mirror Y</label>
-          <label><input id="symZ" type="checkbox" checked> Mirror Z</label>
+          <label><input id="symX" type="checkbox" checked> Mirror width</label>
+          <label><input id="symY" type="checkbox" checked> Mirror height</label>
+          <label><input id="symZ" type="checkbox" checked> Mirror depth</label>
         </div>
         <div class="hint">Heat-positive designs are treated as invalid because they eventually meltdown.</div>
       </div>

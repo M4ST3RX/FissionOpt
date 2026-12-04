@@ -79,11 +79,19 @@ label {
 }
 
 .layout {
-  display: grid;
-  grid-template-columns: minmax(320px, 430px) 1fr;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
   padding: 16px 24px 28px;
-  align-items: start;
+}
+
+#settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+}
+
+#settings .panel:nth-child(n+3) {
+  grid-column: 1 / -1;
 }
 
 .panel {
@@ -134,7 +142,7 @@ label {
 
 .limit-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 6px 10px;
 }
 
@@ -292,8 +300,11 @@ details[open] summary {
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
     padding: 12px;
+  }
+
+  #settings {
+    grid-template-columns: 1fr;
   }
 
   header {

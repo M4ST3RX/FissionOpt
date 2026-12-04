@@ -136,9 +136,9 @@
       limits[input.dataset.key] = parseLimit(input);
     }
     return {
-      sizeX: parsePositiveDimension(elements.sizeX, 'X size'),
-      sizeY: parsePositiveDimension(elements.sizeY, 'Y size'),
-      sizeZ: parsePositiveDimension(elements.sizeZ, 'Z size'),
+      sizeX: parsePositiveDimension(elements.sizeX, 'Width'),
+      sizeY: parsePositiveDimension(elements.sizeY, 'Height'),
+      sizeZ: parsePositiveDimension(elements.sizeZ, 'Depth'),
       fuel: selectedFuel(),
       goal: document.querySelector('input[name="goal"]:checked').value,
       symX: document.getElementById('symX').checked,
@@ -271,7 +271,7 @@
       layer.className = 'layer';
       const title = document.createElement('div');
       title.className = 'layer-title';
-      title.textContent = 'Layer Y' + (y + 1);
+      title.textContent = 'Layer ' + (y + 1);
       const grid = document.createElement('div');
       grid.className = 'layer-grid';
       grid.style.gridTemplateColumns = 'repeat(' + dims.x + ', auto)';
@@ -283,7 +283,7 @@
           const cell = document.createElement('span');
           cell.className = 'tile' + (tile === engine.TILE.AIR ? ' air' : '') + (invalid.has(index) ? ' invalid' : '');
           cell.textContent = def.short;
-          cell.title = def.label + ' at X' + (x + 1) + ', Y' + (y + 1) + ', Z' + (z + 1) + (invalid.has(index) ? ' — invalid placement' : '');
+          cell.title = def.label + (invalid.has(index) ? ' — invalid placement' : '');
           if (tile !== engine.TILE.AIR) cell.style.background = tileColor(def);
           grid.appendChild(cell);
         }
