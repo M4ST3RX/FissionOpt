@@ -1,3 +1,33 @@
-Web version: https://leu-235.com/ (Built using emscripten. See [web/compile.bat](web/compile.bat) for details.)
+# FissionOpt — NuclearCraft Neoteric port
 
-To build the benchmark, clone [xtl](https://github.com/xtensor-stack/xtl) and [xtensor](https://github.com/xtensor-stack/xtensor) to the parent directory of this repo and run CMake.
+This fork is a single-configuration fission reactor optimizer for **Project Infinity 0.1**.
+
+- Minecraft: 1.20.1
+- NuclearCraft Neoteric: 1.2.36
+- Reactor type: solid-fuel fission reactor
+- Configuration source: the Project Infinity 0.1 instance's `config/NuclearCraft` files
+
+## Running
+
+Open `web/index.html` in a browser, or serve the `web` directory locally:
+
+```sh
+cd web
+python -m http.server 8765
+```
+
+Then open `http://127.0.0.1:8765/`.
+
+No Emscripten, WASM build, or other build step is required. The Neoteric simulator and optimizer are implemented in plain JavaScript.
+
+The optimizer can download a JSON representation of the design and can copy a Minecraft `/give` command that creates a NuclearCraft Fission Reactor Plan item. Long commands need a command block or datapack function rather than normal chat.
+
+## Verification
+
+Run the simulator regression tests with:
+
+```sh
+node test-neoteric.js
+```
+
+The original C++ sources remain in the repository for reference, but they implement the legacy pre-overhaul/overhaul reactor models and are not used by the Neoteric web optimizer.
