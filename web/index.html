@@ -41,6 +41,7 @@
         <h2>Objective</h2>
         <div class="radio-column">
           <label><input type="radio" name="goal" value="output" checked> Maximize FE/t while heat-neutral</label>
+          <label><input type="radio" name="goal" value="burst"> Maximize burst FE/t (heat-positive)</label>
           <label><input type="radio" name="goal" value="efficiency"> Maximize FE generated per fuel rod</label>
           <label><input type="radio" name="goal" value="fueluse"> Maximize fuel consumption rate</label>
           <label><input type="radio" name="goal" value="irradiation"> Maximize effective irradiation</label>
@@ -50,7 +51,7 @@
           <label><input id="symY" type="checkbox" checked> Mirror height</label>
           <label><input id="symZ" type="checkbox" checked> Mirror depth</label>
         </div>
-        <div class="hint">Heat-positive designs are treated as invalid because they eventually meltdown.</div>
+        <div class="hint">Heat-positive designs are treated as invalid unless the burst objective is selected. Burst designs show meltdown time and peak output.</div>
       </div>
 
       <div class="panel">

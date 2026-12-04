@@ -478,8 +478,8 @@
       const irradiationHeat = irradiationLines * 15;
       const heat = fuel.heat * (cellsHeatMult + moderatorsHeatMult) + irradiationHeat;
       const netHeat = heat - cooling;
-      const volume = Math.max(1, n);
-      const heatCapacityMultiplier = Math.max(1, Math.round(Math.log(volume) * 10) / 10 - 1);
+      const outerVolume = Math.max(1, (dims.x + 2) * (dims.y + 2) * (dims.z + 2));
+      const heatCapacityMultiplier = Math.max(1, Math.round(Math.log(outerVolume) * 10) / 10 - 1);
       const maxHeat = config.fission.heatCapacity * heatCapacityMultiplier;
       let heatRatioMultiplier = 0;
       if (heat > 0) {
@@ -489,19 +489,36 @@
       }
       const collectedHeatMultiplier = Math.min(
         config.fission.heatMultiplierCap,
-        Math.pow((maxHeat / 8) / maxHeat, 5) + 0.9999694824
+        Math.pow(1 / 8, 5) + 0.9999694824
       );
       const generationHeatMultiplier = heatRatioMultiplier + collectedHeatMultiplier - 1;
-      const energy = Math.max(0,
-        fuel.energy * (cellsEnergyMult + moderatorsEnergyMult) *
-        generationHeatMultiplier *
+      const powerBase = fuel.energy * (cellsEnergyMult + moderatorsEnergyMult) *
         config.fission.feGenerationMultiplier / 10 *
-        config.fission.energyGenerationMultiplier
+        config.fission.energyGenerationMultiplier;
+      const energy = Math.max(0, powerBase * generationHeatMultiplier);
+      const peakCollectedHeatMultiplier = Math.min(
+        config.fission.heatMultiplierCap,
+        Math.pow(1.125, 5) + 0.9999694824
       );
+      const averageCollectedHeatMultiplier = Math.min(
+        config.fission.heatMultiplierCap,
+        0.9999694824 + (Math.pow(1.125, 6) - Math.pow(0.125, 6)) / 6
+      );
+      const burstPeakEnergy = Math.max(0, powerBase * (heatRatioMultiplier + peakCollectedHeatMultiplier - 1));
+      const burstAverageEnergy = Math.max(0, powerBase * (heatRatioMultiplier + averageCollectedHeatMultiplier - 1));
       const processPerTick = fuelCells * generationHeatMultiplier;
+      const burstAverageProcessPerTick = fuelCells * (heatRatioMultiplier + averageCollectedHeatMultiplier - 1);
+      const burstPeakProcessPerTick = fuelCells * (heatRatioMultiplier + peakCollectedHeatMultiplier - 1);
       const depletionTicks = Math.max(1, fuel.depletion * (config.fission.fuelDepletionMultiplier || 1) * 20);
       const fuelUsePerHour = processPerTick > 0 ? processPerTick / depletionTicks * 72000 : 0;
+      const burstAverageFuelUsePerHour = burstAverageProcessPerTick > 0 ? burstAverageProcessPerTick / depletionTicks * 72000 : 0;
+      const burstPeakFuelUsePerHour = burstPeakProcessPerTick > 0 ? burstPeakProcessPerTick / depletionTicks * 72000 : 0;
       const energyPerRod = processPerTick > 0 ? energy * depletionTicks / processPerTick : 0;
+      const meltdownTicks = netHeat > 0 ? maxHeat / netHeat : Infinity;
+      const cooldownTicks = cooling > 0 ? maxHeat / cooling : Infinity;
+      const burstTotalEnergy = Number.isFinite(meltdownTicks) ? burstAverageEnergy * meltdownTicks : 0;
+      const cycleAverageEnergy = Number.isFinite(meltdownTicks) && Number.isFinite(cooldownTicks) ?
+        burstTotalEnergy / (meltdownTicks + cooldownTicks) : 0;
       const multiplierPerCell = fuelCells > 0 ? (cellsEnergyMult + moderatorsEnergyMult) / fuelCells : 0;
       const heatPerCell = fuelCells > 0 ? (cellsHeatMult + moderatorsHeatMult) / fuelCells : 0;
 
@@ -528,14 +545,23 @@
         collectedHeatMultiplier,
         generationHeatMultiplier,
         energy,
+        burstPeakEnergy,
+        burstAverageEnergy,
+        burstTotalEnergy,
+        cycleAverageEnergy,
         processPerTick,
+        burstAverageProcessPerTick,
+        burstPeakProcessPerTick,
         depletionTicks,
         fuelUsePerHour,
+        burstAverageFuelUsePerHour,
+        burstPeakFuelUsePerHour,
         energyPerRod,
         multiplierPerCell,
         heatPerCell,
         heatNeutral: netHeat <= 1e-9 && fuelCells > 0,
-        meltdownSeconds: netHeat > 0 ? maxHeat / netHeat / 20 : Infinity
+        meltdownSeconds: netHeat > 0 ? meltdownTicks / 20 : Infinity,
+        cooldownSeconds: cooling > 0 ? cooldownTicks / 20 : Infinity
       };
       if (includeDetails) {
         result.invalidHeatSinkPositions = invalidHeatSinkPositions;
@@ -556,13 +582,20 @@
       if (goal === 'irradiation') {
         return metrics.effectiveIrradiation / Math.max(1, n * 5);
       }
+      if (goal === 'burst') {
+        return Math.sqrt(Math.max(0, metrics.cycleAverageEnergy * metrics.burstAverageEnergy)) / Math.max(1, fuel.energy * n * 14 * 1.5);
+      }
       return metrics.energy / Math.max(1, fuel.energy * n * 14);
     }
 
     function scoreMetrics(metrics, goal, n, fuel) {
       let score = objectiveValue(metrics, goal, n, fuel) * 10;
       if (metrics.fuelCells === 0) score -= 10;
-      if (metrics.netHeat > 1e-9) {
+      if (goal === 'burst') {
+        if (metrics.netHeat <= 1e-9) score -= 8;
+        else score += 0.5;
+        if (metrics.cooling <= 0) score -= 4;
+      } else if (metrics.netHeat > 1e-9) {
         score -= 12 + 5 * Math.min(1, metrics.netHeat / Math.max(1, metrics.heat));
       } else {
         score += 1;

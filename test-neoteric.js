@@ -41,6 +41,18 @@ assert.deepStrictEqual(oxide.key, ['fuel', 'uranium', 'leu-235', 'ox']);
 }
 
 {
+  const state = new Uint8Array(27);
+  state[idx3(1, 1, 1)] = engine.TILE.FUEL;
+  const result = evaluate3(state);
+  assert.strictEqual(result.maxHeat, 3800000);
+  assert.strictEqual(result.meltdownSeconds, 3800);
+  assert.strictEqual(result.cooldownSeconds, Infinity);
+  assert(result.burstAverageEnergy > result.energy);
+  assert(result.burstPeakEnergy > result.burstAverageEnergy);
+  assert.strictEqual(result.cycleAverageEnergy, 0);
+}
+
+{
   const inactive = new Uint8Array(27);
   inactive[idx3(2, 1, 1)] = engine.TILE.MOD_GRAPHITE;
   inactive[idx3(2, 1, 0)] = sinkTile('quartz');
@@ -142,6 +154,29 @@ assert.deepStrictEqual(oxide.key, ['fuel', 'uranium', 'leu-235', 'ox']);
     if (goal === 'fueluse') assert(goalBest.metrics.fuelCells >= 30);
     if (goal === 'irradiation') assert(goalBest.metrics.effectiveIrradiation > 0);
   }
+
+  const burstOptimizer = engine.createOptimizer({
+    sizeX: 5,
+    sizeY: 5,
+    sizeZ: 5,
+    fuel,
+    goal: 'burst',
+    symX: true,
+    symY: true,
+    symZ: true,
+    limits,
+    seed: 123
+  });
+  burstOptimizer.step(20000);
+  const burstBest = burstOptimizer.getBest();
+  assert(burstBest, 'burst optimizer produced no best design');
+  assert(burstBest.metrics.netHeat > 0);
+  assert(burstBest.metrics.cooling > 0);
+  assert.strictEqual(burstBest.metrics.invalidHeatSinks + burstBest.metrics.invalidIrradiators, 0);
+  assert(burstBest.metrics.burstAverageEnergy > burstBest.metrics.energy);
+  assert(burstBest.metrics.burstPeakEnergy > burstBest.metrics.burstAverageEnergy);
+  assert(burstBest.metrics.cycleAverageEnergy > 0);
+  assert(Number.isFinite(burstBest.metrics.meltdownSeconds));
 }
 
 console.log('All Neoteric simulator and optimizer tests passed.');

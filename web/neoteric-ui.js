@@ -204,23 +204,45 @@
     const dims = { x: runSettings.sizeX, y: runSettings.sizeY, z: runSettings.sizeZ };
     const detailed = engine.evaluate(best.state, dims, runSettings.fuel, true);
     const metrics = detailed;
+    const burstMode = runSettings.goal === 'burst';
+    const invalidBlocks = metrics.invalidHeatSinks + metrics.invalidIrradiators;
     elements.metrics.textContent = '';
-    elements.metrics.append(
-      metric('FE/t', formatNumber(metrics.energy)),
+    const boxes = [
+      metric(burstMode ? 'Cold FE/t' : 'FE/t', formatNumber(metrics.energy)),
       metric('Heat/t', formatNumber(metrics.heat)),
       metric('Cooling/t', formatNumber(metrics.cooling)),
-      metric('Net heat/t', formatNumber(metrics.netHeat), metrics.netHeat <= 0 ? 'status-good' : 'status-bad'),
+      metric('Net heat/t', formatNumber(metrics.netHeat), metrics.netHeat <= 0 ? 'status-good' : (burstMode ? 'status-warn' : 'status-bad')),
       metric('Heat multiplier', formatNumber(metrics.heatMultiplier, 2)),
       metric('Fuel cells', formatNumber(metrics.fuelCells, 0)),
       metric('Active moderators', formatNumber(metrics.activeModerators, 0)),
       metric('FE per rod', formatNumber(metrics.energyPerRod)),
-      metric('Fuel use / hour', formatNumber(metrics.fuelUsePerHour)),
+      metric(burstMode ? 'Burst fuel use / hour' : 'Fuel use / hour', formatNumber(burstMode ? metrics.burstAverageFuelUsePerHour : metrics.fuelUsePerHour)),
       metric('Effective irradiation', formatNumber(metrics.effectiveIrradiation, 0)),
       metric('Valid heat sinks', formatNumber(metrics.validHeatSinks, 0)),
-      metric('Invalid blocks', formatNumber(metrics.invalidHeatSinks + metrics.invalidIrradiators, 0), metrics.invalidHeatSinks + metrics.invalidIrradiators ? 'status-bad' : 'status-good')
-    );
+      metric('Invalid blocks', formatNumber(invalidBlocks, 0), invalidBlocks ? 'status-bad' : 'status-good')
+    ];
+    if (burstMode) {
+      boxes.push(
+        metric('Burst avg FE/t', formatNumber(metrics.burstAverageEnergy)),
+        metric('Peak FE/t', formatNumber(metrics.burstPeakEnergy)),
+        metric('Cycle avg FE/t', formatNumber(metrics.cycleAverageEnergy)),
+        metric('Meltdown time', formatNumber(metrics.meltdownSeconds) + ' s'),
+        metric('Cooldown time', formatNumber(metrics.cooldownSeconds) + ' s'),
+        metric('Energy per burst', formatNumber(metrics.burstTotalEnergy) + ' FE')
+      );
+    }
+    elements.metrics.append(...boxes);
 
-    if (metrics.heatNeutral && metrics.invalidHeatSinks + metrics.invalidIrradiators === 0) {
+    if (burstMode && metrics.netHeat > 1e-9) {
+      elements.status.textContent = (invalidBlocks ?
+        'Burst design, but some blocks do not satisfy their placement rules. ' :
+        'Burst design. ') +
+        'Meltdown in ' + formatNumber(metrics.meltdownSeconds) + ' seconds from empty heat; full cooldown takes ' + formatNumber(metrics.cooldownSeconds) + ' seconds.';
+      elements.status.className = invalidBlocks ? 'status-bad' : 'status-warn';
+    } else if (burstMode) {
+      elements.status.textContent = 'No heat-positive burst design found yet.';
+      elements.status.className = 'status-bad';
+    } else if (metrics.heatNeutral && invalidBlocks === 0) {
       elements.status.textContent = 'Heat-neutral design. All placed heat sinks and irradiators satisfy their placement rules.';
       elements.status.className = 'status-good';
     } else if (metrics.heatNeutral) {
@@ -422,8 +444,14 @@
         coolingPerTick: parts.metrics.cooling,
         netHeatPerTick: parts.metrics.netHeat,
         fuelUsePerHour: parts.metrics.fuelUsePerHour,
+        burstAverageFuelUsePerHour: parts.metrics.burstAverageFuelUsePerHour,
         energyPerRod: parts.metrics.energyPerRod,
-        effectiveIrradiation: parts.metrics.effectiveIrradiation
+        effectiveIrradiation: parts.metrics.effectiveIrradiation,
+        burstAverageFePerTick: parts.metrics.burstAverageEnergy,
+        burstPeakFePerTick: parts.metrics.burstPeakEnergy,
+        cycleAverageFePerTick: parts.metrics.cycleAverageEnergy,
+        meltdownSeconds: parts.metrics.meltdownSeconds,
+        cooldownSeconds: parts.metrics.cooldownSeconds
       },
       cells: parts.cells
     };
