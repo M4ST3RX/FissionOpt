@@ -22,6 +22,10 @@ No Emscripten, WASM build, or other build step is required. The Neoteric simulat
 
 The optimizer can download a JSON representation of the design and can copy a Minecraft `/give` command that creates a NuclearCraft Fission Reactor Plan item. Long commands need a command block or datapack function rather than normal chat.
 
+## GitHub Pages
+
+The repository includes `.github/workflows/pages.yml`, which deploys the static `web/` directory to GitHub Pages. After pushing the workflow, enable Pages with **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+
 ## Verification
 
 Run the simulator regression tests with:
